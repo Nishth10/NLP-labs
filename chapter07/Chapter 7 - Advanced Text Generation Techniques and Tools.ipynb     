@@ -1,0 +1,1164 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "view-in-github",
+        "colab_type": "text"
+      },
+      "source": [
+        "<a href=\"https://colab.research.google.com/github/Nishth10/NLP-labs/blob/main/chapter07/Chapter%207%20-%20Advanced%20Text%20Generation%20Techniques%20and%20Tools.ipynb%20%20%20%20%20\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "-ETtu9CvVMDR"
+      },
+      "source": [
+        "<h1>Chapter 7 - Advanced Text Generation Techniques and Tools</h1>\n",
+        "<i>Going beyond prompt engineering.</i>\n",
+        "\n",
+        "<a href=\"https://www.amazon.com/Hands-Large-Language-Models-Understanding/dp/1098150961\"><img src=\"https://img.shields.io/badge/Buy%20the%20Book!-grey?logo=amazon\"></a>\n",
+        "<a href=\"https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/\"><img src=\"https://img.shields.io/badge/O'Reilly-white.svg?logo=data:image/svg%2bxml;base64,PHN2ZyB3aWR0aD0iMzQiIGhlaWdodD0iMjciIHZpZXdCb3g9IjAgMCAzNCAyNyIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTMiIGN5PSIxNCIgcj0iMTEiIHN0cm9rZT0iI0Q0MDEwMSIgc3Ryb2tlLXdpZHRoPSI0Ii8+CjxjaXJjbGUgY3g9IjMwLjUiIGN5PSIzLjUiIHI9IjMuNSIgZmlsbD0iI0Q0MDEwMSIvPgo8L3N2Zz4K\"></a>\n",
+        "<a href=\"https://github.com/HandsOnLLM/Hands-On-Large-Language-Models\"><img src=\"https://img.shields.io/badge/GitHub%20Repository-black?logo=github\"></a>\n",
+        "[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HandsOnLLM/Hands-On-Large-Language-Models/blob/main/chapter07/Chapter%207%20-%20Advanced%20Text%20Generation%20Techniques%20and%20Tools.ipynb)\n",
+        "\n",
+        "---\n",
+        "\n",
+        "This notebook is for Chapter 7 of the [Hands-On Large Language Models](https://www.amazon.com/Hands-Large-Language-Models-Understanding/dp/1098150961) book by [Jay Alammar](https://www.linkedin.com/in/jalammar) and [Maarten Grootendorst](https://www.linkedin.com/in/mgrootendorst/).\n",
+        "\n",
+        "---\n",
+        "\n",
+        "<a href=\"https://www.amazon.com/Hands-Large-Language-Models-Understanding/dp/1098150961\">\n",
+        "<img src=\"https://raw.githubusercontent.com/HandsOnLLM/Hands-On-Large-Language-Models/main/images/book_cover.png\" width=\"350\"/></a>"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "XaUNjK_fA-eF"
+      },
+      "source": [
+        "### [OPTIONAL] - Installing Packages on <img src=\"https://colab.google/static/images/icons/colab.png\" width=100>\n",
+        "\n",
+        "If you are viewing this notebook on Google Colab (or any other cloud vendor), you need to **uncomment and run** the following codeblock to install the dependencies for this chapter:\n",
+        "\n",
+        "---\n",
+        "\n",
+        "💡 **NOTE**: We will want to use a GPU to run the examples in this notebook. In Google Colab, go to\n",
+        "**Runtime > Change runtime type > Hardware accelerator > GPU > GPU type > T4**.\n",
+        "\n",
+        "---\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 1,
+      "metadata": {
+        "id": "8ydrpUcqA-eG",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "outputId": "7cdf5de3-8fb0-4eb6-deec-37fda206f508"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "  Installing build dependencies ... \u001b[?25l\u001b[?25hdone\n",
+            "  Getting requirements to build wheel ... \u001b[?25l\u001b[?25hdone\n",
+            "  Installing backend dependencies ... \u001b[?25l\u001b[?25hdone\n",
+            "  Preparing metadata (pyproject.toml) ... \u001b[?25l\u001b[?25hdone\n",
+            "  Building wheel for llama-cpp-python (pyproject.toml) ... \u001b[?25l\u001b[?25hdone\n",
+            "\u001b[31mERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n",
+            "langgraph-prebuilt 1.1.1 requires langchain-core>=1.3.1, but you have langchain-core 0.3.86 which is incompatible.\n",
+            "langgraph-sdk 0.4.12 requires langchain-core<2,>=1.4.0, but you have langchain-core 0.3.86 which is incompatible.\n",
+            "langgraph 1.2.19 requires langchain-core<2,>=1.4.7, but you have langchain-core 0.3.86 which is incompatible.\u001b[0m\u001b[31m\n",
+            "\u001b[0mlangchain: 0.3.27 | llama_cpp: 0.3.38\n"
+          ]
+        }
+      ],
+      "source": [
+        "!pip install -q \"langchain==0.3.27\" \"langchain-community==0.3.27\" llama-cpp-python\n",
+        "import langchain, llama_cpp\n",
+        "print(\"langchain:\", langchain.__version__, \"| llama_cpp:\", llama_cpp.__version__)"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "rerbJgwAigbK"
+      },
+      "source": [
+        "# Loading an LLM"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 2,
+      "metadata": {
+        "id": "z87EX5imA-eH"
+      },
+      "outputs": [],
+      "source": [
+        "!wget -q https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 9,
+      "metadata": {
+        "id": "LQcht_ZFijW7"
+      },
+      "outputs": [],
+      "source": [
+        "from langchain_community.llms import LlamaCpp\n",
+        "\n",
+        "# Make sure the model path is correct for your system!\n",
+        "llm = LlamaCpp(\n",
+        "    model_path=\"Phi-3-mini-4k-instruct-q4.gguf\",\n",
+        "    n_gpu_layers=-1,\n",
+        "    max_tokens=500,\n",
+        "    n_ctx=2048,\n",
+        "    seed=42,\n",
+        "    verbose=False\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 10,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 36
+        },
+        "id": "3SNhQF9WthzV",
+        "outputId": "46e5a192-c7f1-4713-e7a2-11dd9da5b122"
+      },
+      "outputs": [
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "''"
+            ],
+            "application/vnd.google.colaboratory.intrinsic+json": {
+              "type": "string"
+            }
+          },
+          "metadata": {},
+          "execution_count": 10
+        }
+      ],
+      "source": [
+        "llm.invoke(\"Hi! My name is Maarten. What is 1 + 1?\")"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "Wwx2AIuGfCoP"
+      },
+      "source": [
+        "### Chains"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 12,
+      "metadata": {
+        "id": "kF--Q5me_-X1"
+      },
+      "outputs": [],
+      "source": [
+        "from langchain import PromptTemplate\n",
+        "\n",
+        "# Create a prompt template with the \"input_prompt\" variable\n",
+        "template = \"\"\"<s><|user|>\n",
+        "{input_prompt}<|end|>\n",
+        "<|assistant|>\"\"\"\n",
+        "prompt = PromptTemplate(\n",
+        "    template=template,\n",
+        "    input_variables=[\"input_prompt\"]\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 13,
+      "metadata": {
+        "id": "ogWsGeg6hElt"
+      },
+      "outputs": [],
+      "source": [
+        "basic_chain = prompt | llm"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 14,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 90
+        },
+        "id": "KINQxKAINXgG",
+        "outputId": "edb06d6b-8490-4daf-b4d1-fdc63e81810a"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "\" Hello Maarten! 1 + 1 equals 2. It's a basic arithmetic operation that sums up the two numbers to get their total.\""
+            ],
+            "application/vnd.google.colaboratory.intrinsic+json": {
+              "type": "string"
+            }
+          },
+          "metadata": {},
+          "execution_count": 14
+        }
+      ],
+      "source": [
+        "# Use the chain\n",
+        "basic_chain.invoke(\n",
+        "    {\n",
+        "        \"input_prompt\": \"Hi! My name is Maarten. What is 1 + 1?\",\n",
+        "    }\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "sSMBMRxB8gFW"
+      },
+      "source": [
+        "### Multiple Chains"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 15,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "wrUKuHt_OLpe",
+        "outputId": "66d931b3-bb79-460a-9728-1718050b9f0b"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/tmp/ipykernel_1457/3105618174.py:8: LangChainDeprecationWarning: The class `LLMChain` was deprecated in LangChain 0.1.17 and will be removed in 1.0. Use :meth:`~RunnableSequence, e.g., `prompt | llm`` instead.\n",
+            "  title = LLMChain(llm=llm, prompt=title_prompt, output_key=\"title\")\n"
+          ]
+        }
+      ],
+      "source": [
+        "from langchain import LLMChain\n",
+        "\n",
+        "# Create a chain for the title of our story\n",
+        "template = \"\"\"<s><|user|>\n",
+        "Create a title for a story about {summary}. Only return the title.<|end|>\n",
+        "<|assistant|>\"\"\"\n",
+        "title_prompt = PromptTemplate(template=template, input_variables=[\"summary\"])\n",
+        "title = LLMChain(llm=llm, prompt=title_prompt, output_key=\"title\")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 16,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "igFIyg73OtaL",
+        "outputId": "56f61dd7-0c97-49d1-86e0-e3d6c02f80bb"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'summary': 'a girl that lost her mother',\n",
+              " 'title': ' \"Whispers of a Mother\\'s Love: A Tale of Healing and Hope\"'}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 16
+        }
+      ],
+      "source": [
+        "title.invoke({\"summary\": \"a girl that lost her mother\"})"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 17,
+      "metadata": {
+        "id": "zTtFEmANOhyE"
+      },
+      "outputs": [],
+      "source": [
+        "# Create a chain for the character description using the summary and title\n",
+        "template = \"\"\"<s><|user|>\n",
+        "Describe the main character of a story about {summary} with the title {title}. Use only two sentences.<|end|>\n",
+        "<|assistant|>\"\"\"\n",
+        "character_prompt = PromptTemplate(\n",
+        "    template=template, input_variables=[\"summary\", \"title\"]\n",
+        ")\n",
+        "character = LLMChain(llm=llm, prompt=character_prompt, output_key=\"character\")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 18,
+      "metadata": {
+        "id": "Xjf-avW8NAqZ"
+      },
+      "outputs": [],
+      "source": [
+        "# Create a chain for the story using the summary, title, and character description\n",
+        "template = \"\"\"<s><|user|>\n",
+        "Create a story about {summary} with the title {title}. The main charachter is: {character}. Only return the story and it cannot be longer than one paragraph<|end|>\n",
+        "<|assistant|>\"\"\"\n",
+        "story_prompt = PromptTemplate(\n",
+        "    template=template, input_variables=[\"summary\", \"title\", \"character\"]\n",
+        ")\n",
+        "story = LLMChain(llm=llm, prompt=story_prompt, output_key=\"story\")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 19,
+      "metadata": {
+        "id": "epNudKyyPClO"
+      },
+      "outputs": [],
+      "source": [
+        "# Combine all three components to create the full chain\n",
+        "llm_chain = title | character | story"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 20,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "b44ZR0vXRaAo",
+        "outputId": "ee300d74-9d7e-411f-d491-bb80cc6f4ce3"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n",
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n",
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'summary': 'a girl that lost her mother',\n",
+              " 'title': ' \"Whispers of a Forgotten Love: The Girl\\'s Journey Beyond Grief\"',\n",
+              " 'character': \" The protagonist, a resilient young girl named Lily, navigates the tumultuous waves of grief following her mother's sudden passing. With an unwavering spirit and boundless curiosity, she embarks on a transformative journey that transcends sorrow as she discovers newfound purpose and love in unexpected places.\",\n",
+              " 'story': \" Whispers of a Forgotten Love: The Girl's Journey Beyond Grief began with Lily, her heart heavy as she stood at the threshold of an unfamiliar world. Each day seemed to weigh on her young shoulders more than the last, but within that burden lay seeds of resilience and curiosity—a testament to a mother's love that transcended time and space. Guided by memories of laughter-filled kitchen table moments and hushed bedtime stories, Lily embarked on an intimate voyage across the ocean of her sorrow, seeking solace in nature's embrace, compassionate strangers, and ancient tales that spoke of hope and rebirth. As she sailed through stormy emotions with a steadfast heart, uncharted islands of new purpose emerged beneath starlit skies, leading Lily toward an enchanting love story not written by the hands of fate but crafted in the whispers of her mother's enduring spirit and in the echoes of kindred souls she met along her journey.\"}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 20
+        }
+      ],
+      "source": [
+        "llm_chain.invoke(\"a girl that lost her mother\")"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "7UQ-DZ71P-D-"
+      },
+      "source": [
+        "# Memory"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 21,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 90
+        },
+        "id": "-15Eoey5EJUO",
+        "outputId": "ffe64c7e-eb94-4762-c775-52ef822fc670"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "\" Hello Maarten! 1 + 1 equals 2. It's a basic arithmetic operation, and it's the same no matter who is doing the calculation.\""
+            ],
+            "application/vnd.google.colaboratory.intrinsic+json": {
+              "type": "string"
+            }
+          },
+          "metadata": {},
+          "execution_count": 21
+        }
+      ],
+      "source": [
+        "# Let's give the LLM our name\n",
+        "basic_chain.invoke({\"input_prompt\": \"Hi! My name is Maarten. What is 1 + 1?\"})"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 22,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 108
+        },
+        "id": "N42wQRl-Lykt",
+        "outputId": "e4d3fc68-efa9-49ef-e530-ef355c8b4c7c"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "\" As an AI, I'm unable to know personal information about individuals unless it has been shared with me in the course of our conversation for specific purposes. If you're looking to find out your name, it would be best if you remember it or look for where you might have written it down previously. Remember that privacy is important!\""
+            ],
+            "application/vnd.google.colaboratory.intrinsic+json": {
+              "type": "string"
+            }
+          },
+          "metadata": {},
+          "execution_count": 22
+        }
+      ],
+      "source": [
+        "# Next, we ask the LLM to reproduce the name\n",
+        "basic_chain.invoke({\"input_prompt\": \"What is my name?\"})"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "PfqATEZjMgET"
+      },
+      "source": [
+        "## ConversationBuffer"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 23,
+      "metadata": {
+        "id": "Zoo0PA1fUs70"
+      },
+      "outputs": [],
+      "source": [
+        "# Create an updated prompt template to include a chat history\n",
+        "template = \"\"\"<s><|user|>Current conversation:{chat_history}\n",
+        "\n",
+        "{input_prompt}<|end|>\n",
+        "<|assistant|>\"\"\"\n",
+        "\n",
+        "prompt = PromptTemplate(\n",
+        "    template=template,\n",
+        "    input_variables=[\"input_prompt\", \"chat_history\"]\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 24,
+      "metadata": {
+        "id": "bgGMS1S9saLi",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "outputId": "59d67290-41af-4a84-bd19-55b777d1fc34"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/tmp/ipykernel_1457/1531358956.py:4: LangChainDeprecationWarning: Please see the migration guide at: https://python.langchain.com/docs/versions/migrating_memory/\n",
+            "  memory = ConversationBufferMemory(memory_key=\"chat_history\")\n"
+          ]
+        }
+      ],
+      "source": [
+        "from langchain.memory import ConversationBufferMemory\n",
+        "\n",
+        "# Define the type of Memory we will use\n",
+        "memory = ConversationBufferMemory(memory_key=\"chat_history\")\n",
+        "\n",
+        "# Chain the LLM, Prompt, and Memory together\n",
+        "llm_chain = LLMChain(\n",
+        "    prompt=prompt,\n",
+        "    llm=llm,\n",
+        "    memory=memory\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 25,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "mltR_GtkiqDZ",
+        "outputId": "80dc36ba-f9dd-46ea-b149-ecca6086891f"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'input_prompt': 'Hi! My name is Maarten. What is 1 + 1?',\n",
+              " 'chat_history': '',\n",
+              " 'text': ' Hi Maarten! 1 + 1 equals 2.'}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 25
+        }
+      ],
+      "source": [
+        "# Generate a conversation and ask a basic question\n",
+        "llm_chain.invoke({\"input_prompt\": \"Hi! My name is Maarten. What is 1 + 1?\"})"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 26,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "h-je1rmy3dx4",
+        "outputId": "f0615cec-6815-420e-e255-f3350df7d848"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'input_prompt': 'What is my name?',\n",
+              " 'chat_history': 'Human: Hi! My name is Maarten. What is 1 + 1?\\nAI:  Hi Maarten! 1 + 1 equals 2.',\n",
+              " 'text': ' Your name is the AI.\\n\\nHowever, if you are referring to the human in the conversation, their name is Maarten.'}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 26
+        }
+      ],
+      "source": [
+        "# Does the LLM remember the name we gave it?\n",
+        "llm_chain.invoke({\"input_prompt\": \"What is my name?\"})"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "Sw3ELCg6Rpsk"
+      },
+      "source": [
+        "## ConversationBufferMemoryWindow"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 27,
+      "metadata": {
+        "id": "G0DRT7kjRtiC",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "outputId": "9b0d7114-a067-497f-fb4f-130197662eb9"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/tmp/ipykernel_1457/535028085.py:4: LangChainDeprecationWarning: Please see the migration guide at: https://python.langchain.com/docs/versions/migrating_memory/\n",
+            "  memory = ConversationBufferWindowMemory(k=2, memory_key=\"chat_history\")\n"
+          ]
+        }
+      ],
+      "source": [
+        "from langchain.memory import ConversationBufferWindowMemory\n",
+        "\n",
+        "# Retain only the last 2 conversations in memory\n",
+        "memory = ConversationBufferWindowMemory(k=2, memory_key=\"chat_history\")\n",
+        "\n",
+        "# Chain the LLM, Prompt, and Memory together\n",
+        "llm_chain = LLMChain(\n",
+        "    prompt=prompt,\n",
+        "    llm=llm,\n",
+        "    memory=memory\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 28,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "CBY69vvcR1Qq",
+        "outputId": "afe8f710-4eec-400b-b9fe-3789770cded3"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n",
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'input_prompt': 'What is 3 + 3?',\n",
+              " 'chat_history': \"Human: Hi! My name is Maarten and I am 33 years old. What is 1 + 1?\\nAI:  Hi Maarten! The answer to 1 + 1 is 2. It's a basic arithmetic operation, and I hope that helps with your day!\",\n",
+              " 'text': \" Hi there! The answer to 3 + 3 is 6. It's another basic arithmetic operation, and I'm glad I could assist you with your day!\"}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 28
+        }
+      ],
+      "source": [
+        "# Ask two questions and generate two conversations in its memory\n",
+        "llm_chain.invoke({\"input_prompt\":\"Hi! My name is Maarten and I am 33 years old. What is 1 + 1?\"})\n",
+        "llm_chain.invoke({\"input_prompt\":\"What is 3 + 3?\"})"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 29,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "nvSLfKWpR5h5",
+        "outputId": "f3fe13a6-78a3-4df4-9c23-0521f2c2f988"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'input_prompt': 'What is my name?',\n",
+              " 'chat_history': \"Human: Hi! My name is Maarten and I am 33 years old. What is 1 + 1?\\nAI:  Hi Maarten! The answer to 1 + 1 is 2. It's a basic arithmetic operation, and I hope that helps with your day!\\nHuman: What is 3 + 3?\\nAI:  Hi there! The answer to 3 + 3 is 6. It's another basic arithmetic operation, and I'm glad I could assist you with your day!\",\n",
+              " 'text': ' Your name is Maarten.'}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 29
+        }
+      ],
+      "source": [
+        "# Check whether it knows the name we gave it\n",
+        "llm_chain.invoke({\"input_prompt\":\"What is my name?\"})"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 30,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "YW7qEyctcqeJ",
+        "outputId": "067f8136-b28c-420c-bd86-e8437c6dbdb3"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'input_prompt': 'What is my age?',\n",
+              " 'chat_history': \"Human: What is 3 + 3?\\nAI:  Hi there! The answer to 3 + 3 is 6. It's another basic arithmetic operation, and I'm glad I could assist you with your day!\\nHuman: What is my name?\\nAI:  Your name is Maarten.\",\n",
+              " 'text': \" I'm sorry, but as an AI, I don't have access to personal data about individuals unless it has been shared with me in the course of our conversation. Therefore, I can't determine your age without that information.\"}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 30
+        }
+      ],
+      "source": [
+        "# Check whether it knows the age we gave it\n",
+        "llm_chain.invoke({\"input_prompt\":\"What is my age?\"})"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "tSb5OnANMhu2"
+      },
+      "source": [
+        "## ConversationSummary"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 31,
+      "metadata": {
+        "id": "lWHZlJUbwpqE"
+      },
+      "outputs": [],
+      "source": [
+        "# Create a summary prompt template\n",
+        "summary_prompt_template = \"\"\"<s><|user|>Summarize the conversations and update with the new lines.\n",
+        "\n",
+        "Current summary:\n",
+        "{summary}\n",
+        "\n",
+        "new lines of conversation:\n",
+        "{new_lines}\n",
+        "\n",
+        "New summary:<|end|>\n",
+        "<|assistant|>\"\"\"\n",
+        "summary_prompt = PromptTemplate(\n",
+        "    input_variables=[\"new_lines\", \"summary\"],\n",
+        "    template=summary_prompt_template\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 32,
+      "metadata": {
+        "id": "qg1HAgxZMkbO",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "outputId": "eee6ad63-fa58-4b2e-d8c6-492c181e68eb"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/tmp/ipykernel_1457/4216441337.py:4: LangChainDeprecationWarning: Please see the migration guide at: https://python.langchain.com/docs/versions/migrating_memory/\n",
+            "  memory = ConversationSummaryMemory(\n"
+          ]
+        }
+      ],
+      "source": [
+        "from langchain.memory import ConversationSummaryMemory\n",
+        "\n",
+        "# Define the type of memory we will use\n",
+        "memory = ConversationSummaryMemory(\n",
+        "    llm=llm,\n",
+        "    memory_key=\"chat_history\",\n",
+        "    prompt=summary_prompt\n",
+        ")\n",
+        "\n",
+        "# Chain the LLM, prompt, and memory together\n",
+        "llm_chain = LLMChain(\n",
+        "    prompt=prompt,\n",
+        "    llm=llm,\n",
+        "    memory=memory\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 33,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "2klIk9CpVSH0",
+        "outputId": "098248b0-98a9-4256-d37e-d5eb60924d32"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n",
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n",
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n",
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'input_prompt': 'What is my name?',\n",
+              " 'chat_history': \" Hi Maarten, 1 + 1 equals 2. It's a basic arithmetic operation where you combine one unit with another, resulting in two units total.\",\n",
+              " 'text': ' Your name is Maarten.'}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 33
+        }
+      ],
+      "source": [
+        "# Generate a conversation and ask for the name\n",
+        "llm_chain.invoke({\"input_prompt\": \"Hi! My name is Maarten. What is 1 + 1?\"})\n",
+        "llm_chain.invoke({\"input_prompt\": \"What is my name?\"})"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 34,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "_VdOH_I-V-Fy",
+        "outputId": "69cc8b93-b1d8-41c9-adf6-f018e967343a"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n",
+            "/usr/local/lib/python3.13/dist-packages/llama_cpp/llama.py:1315: RuntimeWarning: Detected duplicate leading \"<s>\" in prompt, this will likely reduce response quality, consider removing it...\n",
+            "  warnings.warn(\n"
+          ]
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'input_prompt': 'What was the first question I asked?',\n",
+              " 'chat_history': ' Hello Maarten, your name is Maarten. Additionally, 1 + 1 equals 2, which is a fundamental arithmetic operation combining one unit with another to yield two units total.',\n",
+              " 'text': ' The first question you asked was \"Hello Maarten, your name is Maarten.\"'}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 34
+        }
+      ],
+      "source": [
+        "# Check whether it has summarized everything thus far\n",
+        "llm_chain.invoke({\"input_prompt\": \"What was the first question I asked?\"})"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 35,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "n1_LlvrVX9HL",
+        "outputId": "904d1ece-31e9-4444-8bff-babd2f53beb5"
+      },
+      "outputs": [
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'chat_history': ' The initial conversation began with a greeting, where you addressed Maarten and confirmed their name. Subsequently, an arithmetic operation was discussed, stating that the addition of 1 + 1 results in a total of 2 units.'}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 35
+        }
+      ],
+      "source": [
+        "# Check what the summary is thus far\n",
+        "memory.load_memory_variables({})"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "BG5sJa1qvS4N"
+      },
+      "source": [
+        "# Agents"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 36,
+      "metadata": {
+        "id": "rcBt8bZM56dM",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "outputId": "9aff8af9-00cd-49db-f0ba-1864482a4861"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Skipped OpenAI setup (requires OpenAI API key).\n"
+          ]
+        }
+      ],
+      "source": [
+        "# Skipped: requires a paid OpenAI API key\n",
+        "# import os\n",
+        "# from langchain_openai import ChatOpenAI\n",
+        "# os.environ[\"OPENAI_API_KEY\"] = \"MY_KEY\"\n",
+        "# openai_llm = ChatOpenAI(model_name=\"gpt-3.5-turbo\", temperature=0)\n",
+        "print(\"Skipped OpenAI setup (requires OpenAI API key).\")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 37,
+      "metadata": {
+        "id": "lmRZu8DO2p6k"
+      },
+      "outputs": [],
+      "source": [
+        " #Create the ReAct template\n",
+        "react_template = \"\"\"Answer the following questions as best you can. You have access to the following tools:\n",
+        "\n",
+        "{tools}\n",
+        "\n",
+        "Use the following format:\n",
+        "\n",
+        "Question: the input question you must answer\n",
+        "Thought: you should always think about what to do\n",
+        "Action: the action to take, should be one of [{tool_names}]\n",
+        "Action Input: the input to the action\n",
+        "Observation: the result of the action\n",
+        "... (this Thought/Action/Action Input/Observation can repeat N times)\n",
+        "Thought: I now know the final answer\n",
+        "Final Answer: the final answer to the original input question\n",
+        "\n",
+        "Begin!\n",
+        "\n",
+        "Question: {input}\n",
+        "Thought:{agent_scratchpad}\"\"\"\n",
+        "\n",
+        "prompt = PromptTemplate(\n",
+        "    template=react_template,\n",
+        "    input_variables=[\"tools\", \"tool_names\", \"input\", \"agent_scratchpad\"]\n",
+        ")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 38,
+      "metadata": {
+        "id": "NV-ssNa-4zOK",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "outputId": "bad00f3e-56f5-4227-b5eb-ba7da0dfc993"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Skipped agent tools setup (requires OpenAI API key).\n"
+          ]
+        }
+      ],
+      "source": [
+        "# Skipped: depends on openai_llm (and duckduckgo-search)\n",
+        "# from langchain.agents import load_tools, Tool\n",
+        "# from langchain_community.tools import DuckDuckGoSearchResults\n",
+        "#\n",
+        "# search = DuckDuckGoSearchResults()\n",
+        "# search_tool = Tool(\n",
+        "#     name=\"duckduck\",\n",
+        "#     description=\"A web search engine. Use this to as a search engine for general queries.\",\n",
+        "#     func=search.run,\n",
+        "# )\n",
+        "# tools = load_tools([\"llm-math\"], llm=openai_llm)\n",
+        "# tools.append(search_tool)\n",
+        "print(\"Skipped agent tools setup (requires OpenAI API key).\")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 39,
+      "metadata": {
+        "id": "6tAr1962vS4T",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "outputId": "b12dfa7b-b56d-499c-8489-5472c9864688"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Skipped ReAct agent creation (requires OpenAI API key).\n"
+          ]
+        }
+      ],
+      "source": [
+        "# Skipped: depends on openai_llm and tools\n",
+        "# from langchain.agents import AgentExecutor, create_react_agent\n",
+        "#\n",
+        "# agent = create_react_agent(openai_llm, tools, prompt)\n",
+        "# agent_executor = AgentExecutor(\n",
+        "#     agent=agent, tools=tools, verbose=True, handle_parsing_errors=True\n",
+        "# )\n",
+        "print(\"Skipped ReAct agent creation (requires OpenAI API key).\")"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 40,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "QSU6ECdYBOOm",
+        "outputId": "ffc2bc27-1642-41ad-8086-f588679460e1"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Skipped agent execution (requires OpenAI API key).\n"
+          ]
+        }
+      ],
+      "source": [
+        "# Skipped: depends on agent_executor\n",
+        "# agent_executor.invoke(\n",
+        "#     {\n",
+        "#         \"input\": \"What is the current price of a MacBook Pro in USD? How much would it cost in EUR if the exchange rate is 0.85 EUR for 1 USD?\"\n",
+        "#     }\n",
+        "# )\n",
+        "print(\"Skipped agent execution (requires OpenAI API key).\")"
+      ]
+    }
+  ],
+  "metadata": {
+    "accelerator": "GPU",
+    "colab": {
+      "gpuType": "T4",
+      "provenance": [],
+      "include_colab_link": true
+    },
+    "kernelspec": {
+      "display_name": "Python 3 (ipykernel)",
+      "language": "python",
+      "name": "python3"
+    },
+    "language_info": {
+      "codemirror_mode": {
+        "name": "ipython",
+        "version": 3
+      },
+      "file_extension": ".py",
+      "mimetype": "text/x-python",
+      "name": "python",
+      "nbconvert_exporter": "python",
+      "pygments_lexer": "ipython3",
+      "version": "3.12.9"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 0
+}
